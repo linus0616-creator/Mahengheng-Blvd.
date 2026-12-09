@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>馬亨亨大道 路跑距離與最佳折返路線互動指南</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts (Inter + Noto Sans TC) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 載入 Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自訂捲軸與動畫微調 */
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
+    }
+
+    .node-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    .route-transition {
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 隱藏水平捲軸但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center shrink-0">
+          <i data-lucide="footprints" class="w-6 h-6 text-teal-300"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            台東馬亨亨大道 路跑互動地圖
+            <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/30 text-teal-200 border border-teal-400/30">
+              全線 5.8K
+            </span>
+          </h1>
+          <p class="text-xs sm:text-sm text-teal-100/80">臨海路一段 ⇄ 興安路一段至新興路口 • 點選路口測量距離 • 最佳折返與配速規劃</p>
+        </div>
+      </div>
+
+      <!-- 全域目標配速設定器 -->
+      <div class="flex items-center gap-2 bg-slate-900/60 border border-teal-500/30 rounded-xl px-3 py-2 self-start sm:self-auto">
+        <i data-lucide="timer" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <label for="globalPaceInput" class="text-xs font-medium text-slate-200 whitespace-nowrap">目標配速：</label>
+        <input
+          id="globalPaceInput"
+          type="text"
+          value="5:15"
+          placeholder="5:15"
+          maxlength="5"
+          class="w-16 text-center text-sm font-bold bg-amber-400/20 text-amber-300 border border-amber-400/50 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
+        />
+        <span class="text-xs text-slate-300">/km</span>
+        <div class="hidden lg:flex items-center gap-1 ml-1 border-l border-slate-700 pl-2">
+          <button type="button" onclick="setQuickPace('4:30')" class="px-2 py-0.5 text-xs rounded-md bg-slate-800 hover:bg-teal-700 text-slate-300 hover:text-white transition">4:30</button>
+          <button type="button" onclick="setQuickPace('5:00')" class="px-2 py-0.5 text-xs rounded-md bg-slate-800 hover:bg-teal-700 text-slate-300 hover:text-white transition">5:00</button>
+          <button type="button" onclick="setQuickPace('5:30')" class="px-2 py-0.5 text-xs rounded-md bg-slate-800 hover:bg-teal-700 text-slate-300 hover:text-white transition">5:30</button>
+          <button type="button" onclick="setQuickPace('6:00')" class="px-2 py-0.5 text-xs rounded-md bg-slate-800 hover:bg-teal-700 text-slate-300 hover:text-white transition">6:00</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- 區塊一：互動式馬亨亨大道路線圖與距離測量器 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg mb-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            互動路線圖 • 路段距離實測
+          </div>
+          <h2 class="text-xl font-bold text-slate-900">馬亨亨大道路段互動測量器</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            點擊地圖上的任意<strong>兩個路口節點</strong>，或直接點擊<strong>區間路段</strong>，即可高亮顯示路線並計算單程與折返距離。
+          </p>
+        </div>
+
+        <!-- 快速操作與下拉選擇器 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="startSelect" aria-label="選擇起點" class="text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </select>
+          <button type="button" onclick="swapPoints()" title="起訖點互換" class="p-2 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-600 hover:text-teal-700 border border-slate-200 transition">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          </button>
+          <select id="endSelect" aria-label="選擇折返點" class="text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </select>
+          <button type="button" onclick="resetSelection()" class="text-xs font-semibold px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition">
+            全線 (5.8K)
+          </button>
+        </div>
+      </div>
+
+      <!-- 視覺化路線圖畫布區域 -->
+      <div class="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-6 relative overflow-hidden">
+        <!-- 背景裝飾網格 -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#2dd4bf 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+        <!-- 操作提示膠囊 -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+          <div id="selectionPrompt" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 font-medium">
+            <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+            目前顯示：<strong class="text-white">臨海路一段 ⇄ 興安路一段至新興路口</strong>（點擊其他路口可重新選擇起點與折返點）
+          </div>
+          <div class="flex items-center gap-4 text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>起跑點</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>折返點</span>
+            <span class="flex items-center gap-1.5"><span class="w-4 h-1.5 rounded-full bg-teal-400 inline-block"></span>選定路段</span>
+          </div>
+        </div>
+
+        <!-- 響應式 SVG 路線圖（橫向比例依真實距離繪製） -->
+        <div class="relative z-10 w-full overflow-x-auto pb-2 no-scrollbar">
+          <div class="min-w-[820px]">
+            <svg id="routeMapSvg" viewBox="0 0 1040 270" class="w-full h-auto select-none">
+              <!-- 由 JavaScript 動態渲染路線、區間距離標籤與 9 個路口節點 -->
+            </svg>
+          </div>
+        </div>
+
+        <!-- 手機版快速路口按鈕列（方便觸控點擊） -->
+        <div class="relative z-10 mt-2 pt-3 border-t border-slate-700/70">
+          <div class="text-xs text-slate-400 mb-2 flex items-center justify-between">
+            <span>快速點選路口（依序點擊兩個路口）：</span>
+            <span class="text-amber-300/95 font-medium flex items-center gap-1">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-400"></i>
+              中華路口、志航路口設有紅綠燈號誌（無人交管）
+            </span>
+          </div>
+          <div id="mobileNodeButtons" class="flex flex-wrap gap-1.5">
+            <!-- JS 動態產生 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 交通號誌與路口安全警語橫幅 -->
+      <div id="trafficSafetyAlert" class="mx-5 sm:mx-6 mt-5 p-4 rounded-xl bg-rose-50 border border-rose-200/90 flex items-start gap-3.5 shadow-2xs">
+        <div class="w-9 h-9 rounded-lg bg-rose-100 border border-rose-200 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="octagon-alert" class="w-5 h-5 text-rose-600"></i>
+        </div>
+        <div class="flex-1 text-xs sm:text-sm text-rose-950 space-y-1">
+          <div class="font-extrabold text-rose-800 flex flex-wrap items-center gap-2">
+            <span>⚠️ 路口號誌與安全警語：中華路口、志航路口為十字路口</span>
+            <span id="routeTrafficStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">
+              目前路線會經過紅綠燈路口
+            </span>
+          </div>
+          <p class="text-rose-900/90 leading-relaxed">
+            <strong>中華路口</strong>與<strong>志航路口</strong>為主要十字路口，設有紅綠燈號誌需停等；因為平時<strong>無人交管</strong>，請跑步時務必注意號誌變化，通過路口前放慢腳步並<strong>留意左右轉向車輛</strong>，切勿搶快闖燈。
+          </p>
+        </div>
+      </div>
+
+      <!-- 即時距離與配速數據儀表板 -->
+      <div class="p-5 sm:p-6 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 卡片 1：選定起訖點 -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span>選定路段區間</span>
+            <i data-lucide="navigation" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div class="mt-2">
+            <div id="cardRouteName" class="text-lg font-extrabold text-slate-900">臨海路一段 ⇄ 興安路一段至新興路口</div>
+            <div id="cardSubSegments" class="text-xs text-slate-500 mt-1">涵蓋 8 個相鄰路段 • 全線平緩無坡</div>
+          </div>
+        </div>
+
+        <!-- 卡片 2：單程距離 -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span>單程距離 (One-Way)</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cardOneWayM" class="text-2xl sm:text-3xl font-black text-emerald-600">5,800</span>
+            <span class="text-sm font-bold text-slate-500">公尺 (<span id="cardOneWayKm">5.80</span> km)</span>
+          </div>
+          <div id="cardOneWayTime" class="text-xs font-semibold text-slate-600 mt-1">
+            預估單程時間：30:27（配速 5:15/km）
+          </div>
+        </div>
+
+        <!-- 卡片 3：折返總距離 -->
+        <div class="bg-white p-4 rounded-xl border-2 border-teal-500/40 shadow-xs flex flex-col justify-between bg-gradient-to-br from-white to-teal-50/40">
+          <div class="text-xs font-semibold text-teal-700 uppercase tracking-wider flex items-center justify-between">
+            <span>折返總距離 (Round-Trip)</span>
+            <i data-lucide="repeat" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cardRoundTripM" class="text-2xl sm:text-3xl font-black text-teal-700">11,600</span>
+            <span class="text-sm font-bold text-slate-600">公尺 (<span id="cardRoundTripKm">11.60</span> km)</span>
+          </div>
+          <div id="cardRoundTripTime" class="text-xs font-bold text-teal-800 mt-1">
+            預估完賽時間：1:00:54（配速 5:15/km）
+          </div>
+        </div>
+
+        <!-- 卡片 4：路段訓練建議 -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span>訓練定位與路況特色</span>
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2">
+            <div id="cardTrainingTag" class="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800 mb-1">
+              LSD 長距離耐力跑
+            </div>
+            <p id="cardTrainingDesc" class="text-xs text-slate-600 leading-relaxed">
+              馬亨亨大道全線折返，兼顧市區路段配速與後段長直道耐力訓練。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 各路口街景實景參考畫廊（支援點擊放大與直接設為起訖點） -->
+      <div class="p-5 sm:p-6 border-t border-slate-200/80 bg-white">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg mb-1">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+              實景地標辨識 • 街景參考圖
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">各路段與路口街景參考（點擊照片可放大檢視）</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              出發前先熟悉各路口地標、慢跑道位置及<strong>中華路口／志航路口</strong>紅綠燈號誌環境；目前選定區間的路口已自動高亮標示。
+            </p>
+          </div>
+          <button type="button" onclick="toggleStreetViewGallery()" id="toggleGalleryBtn" class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            <span>收合街景圖</span>
+          </button>
+        </div>
+
+        <div id="streetViewGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- JS 動態生成 9 個路口街景卡片 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊二：最佳折返路線推薦與精準里程折返 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mb-1.5">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+            訓練課表規劃 • 試算表完整收錄
+          </div>
+          <h2 class="text-xl font-bold text-slate-900">最佳折返路線推薦與配速對照</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            點擊任一推薦路線卡片，上方路線圖將<strong>自動同步顯示該路線位置</strong>與各配速完賽時間。
+          </p>
+        </div>
+
+        <!-- 分頁切換標籤 -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 self-start lg:self-auto">
+          <button
+            type="button"
+            id="tabLandmarkBtn"
+            onclick="switchTab('landmark')"
+            class="px-4 py-2 rounded-lg text-sm font-bold bg-white text-teal-800 shadow-xs transition flex items-center gap-1.5"
+          >
+            <i data-lucide="signpost" class="w-4 h-4"></i>
+            整數路口折返 (11條)
+          </button>
+          <button
+            type="button"
+            id="tabExactBtn"
+            onclick="switchTab('exact')"
+            class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5"
+          >
+            <i data-lucide="crosshair" class="w-4 h-4"></i>
+            精準 3K/5K/10K 折返點
+          </button>
+          <button
+            type="button"
+            id="tabMatrixBtn"
+            onclick="switchTab('matrix')"
+            class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5"
+          >
+            <i data-lucide="table" class="w-4 h-4"></i>
+            全路口距離矩陣
+          </button>
+        </div>
+      </div>
+
+      <!-- 分頁 1：整數路口折返推薦路線 -->
+      <div id="panelLandmark" class="p-5 sm:p-6 space-y-5">
+        <!-- 距離篩選膠囊 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">距離篩選：</span>
+          <button type="button" onclick="filterRoutes('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-teal-700 text-white transition">全部路線 (11)</button>
+          <button type="button" onclick="filterRoutes('short')" data-filter="short" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">短距離間歇 (2K ~ 4K)</button>
+          <button type="button" onclick="filterRoutes('mid')" data-filter="mid" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">中距離節奏 (5K ~ 8.4K)</button>
+          <button type="button" onclick="filterRoutes('long')" data-filter="long" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">長距離耐力 (9.6K ~ 11.6K)</button>
+        </div>
+
+        <!-- 推薦路線卡片網格 -->
+        <div id="landmarkCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- JS 動態生成 -->
+        </div>
+      </div>
+
+      <!-- 分頁 2：精準里程折返點（湊滿 3,000m / 5,000m / 10,000m） -->
+      <div id="panelExact" class="hidden p-5 sm:p-6 space-y-6">
+        <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-4 flex items-start gap-3">
+          <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+          <div class="text-sm text-amber-900">
+            <strong>精準課表專用折返點：</strong>當課表要求跑滿精準整數 <strong>3,000m、5,000m 或 10,000m</strong> 時，可從主要起點出發並參考下列「鄰近路口前後公尺數」精準折返。
+          </div>
+        </div>
+
+        <div id="exactCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- JS 動態生成 3K / 5K / 10K 三大區塊 -->
+        </div>
+      </div>
+
+      <!-- 分頁 3：全路口對稱距離矩陣（對應工作表1） -->
+      <div id="panelMatrix" class="hidden p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <p class="text-sm text-slate-600">
+            下表完整呈現馬亨亨大道 9 個主要路口兩兩之間的實測距離（單位：<strong>公尺</strong>），點擊任意數字格可直接於上方路線圖檢視該路段。
+          </p>
+          <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-3 py-1 rounded-full self-start">
+            含新增「錦州街107巷」（距臨海路一段 4,200m）
+          </span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table id="distanceMatrixTable" class="w-full text-sm text-center border-collapse">
+            <!-- JS 動態生成 -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊三：各配速完賽時間總覽表（對應表三） -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="clock" class="w-5 h-5 text-teal-600"></i>
+            各配速（4:30/km ～ 6:30/km + 自訂配速）單程與總完賽時間對照表
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            時間格式為「<strong>單程折返時間 / 總完賽時間</strong>」，修改右上角「目標配速」可即時更新高亮欄位。
+          </p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-800 text-white">
+              <th class="py-3.5 px-4 font-bold whitespace-nowrap">路線名稱與起訖點</th>
+              <th class="py-3.5 px-3 font-bold text-right whitespace-nowrap">單程 / 總距離</th>
+              <th class="py-3.5 px-3 font-bold text-center whitespace-nowrap">4:30/km</th>
+              <th class="py-3.5 px-3 font-bold text-center whitespace-nowrap">5:00/km</th>
+              <th class="py-3.5 px-3 font-bold text-center whitespace-nowrap">5:30/km</th>
+              <th class="py-3.5 px-3 font-bold text-center whitespace-nowrap">6:00/km</th>
+              <th class="py-3.5 px-3 font-bold text-center whitespace-nowrap">6:30/km</th>
+              <th id="customPaceColHeader" class="py-3.5 px-4 font-extrabold text-center whitespace-nowrap bg-amber-500 text-slate-950">
+                自訂 5:15/km
+              </th>
+            </tr>
+          </thead>
+          <tbody id="paceTableBody" class="divide-y divide-slate-100">
+            <!-- JS 動態生成 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="bg-slate-900 text-slate-400 py-6 mt-8 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2">
+        <i data-lucide="map" class="w-4 h-4 text-teal-400"></i>
+        <span>台東馬亨亨大道路跑距離與折返規劃工具 • 資料同步自「路跑距離計算」試算表</span>
+      </div>
+      <div class="text-slate-500">
+        全線平緩設有專屬慢跑／自行車道 • 錦州街107巷至興安路一段至新興路口筆直無紅綠燈
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast 訊息提示框 -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white border border-teal-500/40 shadow-xl rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2.5">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400 shrink-0"></i>
+      <span id="toastText">已切換路線</span>
+    </div>
+  </div>
+
+  <!-- 街景大圖檢視燈箱 (Modal) -->
+  <div id="streetViewModal" onclick="closeStreetViewModal(event)" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="modalDistBadge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-teal-500/30 text-teal-200 border border-teal-400/40">0m</span>
+          <h4 id="modalTitle" class="text-base sm:text-lg font-extrabold">路口名稱</h4>
+          <span id="modalTrafficBadge" class="hidden px-2 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white">⚠️ 紅綠燈十字路口</span>
+        </div>
+        <button type="button" onclick="closeStreetViewModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" aria-label="關閉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-slate-950 relative flex items-center justify-center max-h-[68vh] overflow-hidden">
+        <img id="modalImage" src="" alt="路口街景圖" class="w-full h-auto max-h-[68vh] object-contain" />
+      </div>
+      <div class="p-4 sm:p-5 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="space-y-1">
+          <p id="modalNote" class="text-sm font-semibold text-slate-800">路口說明</p>
+          <p id="modalSafetyTip" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">
+            ⚠️ 此處為十字路口並設有紅綠燈號誌，平時無人交管，停等及通過時請注意號誌並留意轉向車輛。
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="modalSetPointBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white transition flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            <span>在路線圖點選此路口</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 核心資料定義（與試算表完全一致 + 路口街景與安全警語）
+    // ==========================================
+    const INTERSECTIONS = [
+      {
+        id: 0,
+        name: '臨海路一段',
+        shortName: '臨海路一段',
+        dist: 0,
+        note: '海濱端起點（台11線交會處）',
+        hasTrafficLight: false,
+        imgSrc: '臨海路一段.jpg',
+        landmarkDesc: '馬亨亨大道海濱端起點，設有專屬慢跑／自行車道入口與安全島標示。'
+      },
+      {
+        id: 1,
+        name: '中華路口',
+        shortName: '中華路口',
+        dist: 600,
+        note: '距臨海路一段 600m（⚠️ 紅綠燈十字路口）',
+        hasTrafficLight: true,
+        imgSrc: '中華路段.jpg',
+        landmarkDesc: '⚠️ 十字路口設有紅綠燈號誌需停等，平時無人交管，通過請注意號誌與轉向車輛。'
+      },
+      {
+        id: 2,
+        name: '中山路口',
+        shortName: '中山路口',
+        dist: 850,
+        note: '距中華路口 250m',
+        hasTrafficLight: false,
+        imgSrc: '中山路口.jpg',
+        landmarkDesc: '鄰近華泰路與台東森林公園入口拱門地標，視野開闊。'
+      },
+      {
+        id: 3,
+        name: '博愛路口',
+        shortName: '博愛路口',
+        dist: 1200,
+        note: '距中山路口 350m',
+        hasTrafficLight: false,
+        imgSrc: '博愛路口.jpg',
+        landmarkDesc: '市區段重要橫向路口，寬敞斑馬線與中央綠化分隔島。'
+      },
+      {
+        id: 4,
+        name: '浙江路口',
+        shortName: '浙江路口',
+        dist: 1900,
+        note: '距博愛路口 700m',
+        hasTrafficLight: false,
+        imgSrc: '浙江路口.jpg',
+        landmarkDesc: '路牌標示清楚（往台東航空站方向），過此路口後車流逐漸減少。'
+      },
+      {
+        id: 5,
+        name: '勝利街',
+        shortName: '勝利街',
+        dist: 2600,
+        note: '前段密集區終點（距臨海路一段 2.6K）',
+        hasTrafficLight: false,
+        imgSrc: '勝利街口.jpg',
+        landmarkDesc: '經典 5.2K 折返點，右側緊鄰大排與專屬自行車／慢跑道。'
+      },
+      {
+        id: 6,
+        name: '錦州街107巷',
+        shortName: '錦州街107巷',
+        dist: 4200,
+        note: '距勝利街 1,600m（1 英里間歇折返點）',
+        hasTrafficLight: false,
+        imgSrc: '錦江街107巷口.jpg',
+        landmarkDesc: '距勝利街正好 1,600m，可辨識右側「東茂屠宰場」黃色直立招牌地標。'
+      },
+      {
+        id: 7,
+        name: '志航路口',
+        shortName: '志航路口',
+        dist: 4800,
+        note: '距錦州街107巷 600m（⚠️ 紅綠燈十字路口）',
+        hasTrafficLight: true,
+        imgSrc: '志航路口.jpg',
+        landmarkDesc: '⚠️ 十字路口設有紅綠燈號誌需停等，平時無人交管，通過請注意號誌與轉向車輛。'
+      },
+      {
+        id: 8,
+        name: '興安路一段至新興路口',
+        shortName: '興安路一段至新興路口',
+        dist: 5800,
+        note: '北端終點（全線 5.8K）',
+        hasTrafficLight: false,
+        imgSrc: '興安路與新興路口.jpg',
+        landmarkDesc: '馬亨亨大道北端終點，可見新興路標線與行人專用道安全島。'
+      }
+    ];
+
+    // 表一：整數路口折返推薦路線（11條）
+    const LANDMARK_ROUTES = [
+      {
+        id: 'r-2k',
+        badge: '2K 折返',
+        tag: '短距離間歇',
+        category: 'short',
+        highlight: false,
+        title: '志航路口 ⇄ 興安路一段至新興路口',
+        startIdx: 7,
+        endIdx: 8,
+        oneWay: 1000,
+        roundTrip: 2000,
+        desc: '單程 1,000m 筆直路段無紅綠燈干擾，適合高強度間歇衝刺或賽前暖身。'
+      },
+      {
+        id: 'r-3.2k-a',
+        badge: '約 3K (3.2K)',
+        tag: '1英里 × 2',
+        category: 'short',
+        highlight: true,
+        title: '勝利街 ⇄ 錦州街107巷',
+        startIdx: 5,
+        endIdx: 6,
+        oneWay: 1600,
+        roundTrip: 3200,
+        desc: '單程 1,600m 接近標準田徑 1 英里（1,609m），無紅綠燈干擾，適合節奏巡航。'
+      },
+      {
+        id: 'r-3.2k-b',
+        badge: '約 3K (3.2K)',
+        tag: '1英里 × 2',
+        category: 'short',
+        highlight: false,
+        title: '錦州街107巷 ⇄ 興安路一段至新興路口',
+        startIdx: 6,
+        endIdx: 8,
+        oneWay: 1600,
+        roundTrip: 3200,
+        desc: '北段筆直長直道折返，視野開闊、車流少，非常適合專注配速訓練。'
+      },
+      {
+        id: 'r-4k',
+        badge: '4K 精準路口',
+        tag: '整數 4,000m',
+        category: 'short',
+        highlight: false,
+        title: '中華路口 ⇄ 勝利街',
+        startIdx: 1,
+        endIdx: 5,
+        oneWay: 2000,
+        roundTrip: 4000,
+        desc: '以明顯路口折返即湊滿精準 4,000m，免低頭看錶算零頭。'
+      },
+      {
+        id: 'r-5.2k',
+        badge: '約 5K (5.2K)',
+        tag: '最推薦 5K',
+        category: 'mid',
+        highlight: true,
+        title: '臨海路一段 ⇄ 勝利街',
+        startIdx: 0,
+        endIdx: 5,
+        oneWay: 2600,
+        roundTrip: 5200,
+        desc: '最經典 5K 折返路線（僅多 200m），前段路口多利於檢核每公里配速。'
+      },
+      {
+        id: 'r-6k',
+        badge: '6K 精準路口',
+        tag: '整數 6,000m',
+        category: 'mid',
+        highlight: true,
+        title: '博愛路口 ⇄ 錦州街107巷',
+        startIdx: 3,
+        endIdx: 6,
+        oneWay: 3000,
+        roundTrip: 6000,
+        desc: '單程正好 3,000m，來回精準 6,000m，後半段接長直道適合穩態配速。'
+      },
+      {
+        id: 'r-8.4k',
+        badge: '約 8K (8.4K)',
+        tag: '節奏跑推薦',
+        category: 'mid',
+        highlight: false,
+        title: '臨海路一段 ⇄ 錦州街107巷',
+        startIdx: 0,
+        endIdx: 6,
+        oneWay: 4200,
+        roundTrip: 8400,
+        desc: '長距離節奏跑（Tempo Run）與半馬專項耐力訓練的理想距離。'
+      },
+      {
+        id: 'r-9.9k',
+        badge: '約 10K (9.9K)',
+        tag: '最接近 10K',
+        category: 'long',
+        highlight: true,
+        title: '中山路口 ⇄ 興安路一段至新興路口',
+        startIdx: 2,
+        endIdx: 8,
+        oneWay: 4950,
+        roundTrip: 9900,
+        desc: '距離 10,000m 僅差 100m 的整數路口折返組合，起終點地標皆極為明確。'
+      },
+      {
+        id: 'r-9.6k',
+        badge: '約 10K (9.6K)',
+        tag: '經典 10K',
+        category: 'long',
+        highlight: false,
+        title: '臨海路一段 ⇄ 志航路口',
+        startIdx: 0,
+        endIdx: 7,
+        oneWay: 4800,
+        roundTrip: 9600,
+        desc: '從海濱端起點跑到志航路口折返（差 400m 滿 10K），深受台東跑友喜愛。'
+      },
+      {
+        id: 'r-10.4k',
+        badge: '約 10K (10.4K)',
+        tag: '穩態長跑',
+        category: 'long',
+        highlight: false,
+        title: '中華路口 ⇄ 興安路一段至新興路口',
+        startIdx: 1,
+        endIdx: 8,
+        oneWay: 5200,
+        roundTrip: 10400,
+        desc: '兩端皆為主要路口地標，適合進行 10K 以上穩態有氧耐力訓練。'
+      },
+      {
+        id: 'r-11.6k',
+        badge: '全線 11.6K',
+        tag: 'LSD 耐力跑',
+        category: 'long',
+        highlight: false,
+        title: '臨海路一段 ⇄ 興安路一段至新興路口',
+        startIdx: 0,
+        endIdx: 8,
+        oneWay: 5800,
+        roundTrip: 11600,
+        desc: '馬亨亨大道全線完整折返，適合週末長距離慢跑（LSD）累積跑量。'
+      }
+    ];
+
+    // 表二：精準里程折返點（湊滿 3K / 5K / 10K）
+    const EXACT_GROUPS = [
+      {
+        distanceTitle: '3K 精準折返（單程 1,500m）',
+        badgeColor: 'emerald',
+        items: [
+          {
+            start: '臨海路一段 起跑（往興安路一段至新興路口）',
+            startIdx: 0,
+            endIdx: 4,
+            guide: '過【博愛路口】後再往前 300m 折返（距【浙江路口】前 400m）'
+          },
+          {
+            start: '興安路一段至新興路口 起跑（往臨海路一段）',
+            startIdx: 8,
+            endIdx: 6,
+            guide: '過【志航路口】後再往前 500m 折返（距【錦州街107巷】前 100m）'
+          },
+          {
+            start: '勝利街 起跑（往興安路一段至新興路口）',
+            startIdx: 5,
+            endIdx: 6,
+            guide: '往錦州街107巷方向跑 1,500m 折返（距【錦州街107巷】前 100m）'
+          }
+        ]
+      },
+      {
+        distanceTitle: '5K 精準折返（單程 2,500m）',
+        badgeColor: 'teal',
+        items: [
+          {
+            start: '臨海路一段 起跑（往興安路一段至新興路口）',
+            startIdx: 0,
+            endIdx: 5,
+            guide: '過【浙江路口】後再往前 600m 折返（距【勝利街】前 100m）'
+          },
+          {
+            start: '興安路一段至新興路口 起跑（往臨海路一段）',
+            startIdx: 8,
+            endIdx: 5,
+            guide: '過【錦州街107巷】後再往前 900m 折返（距【勝利街】前 700m）'
+          },
+          {
+            start: '勝利街 起跑（往興安路一段至新興路口）',
+            startIdx: 5,
+            endIdx: 8,
+            guide: '過【志航路口】後再往前 300m 折返（距【興安路一段至新興路口】前 700m）'
+          }
+        ]
+      },
+      {
+        distanceTitle: '10K 精準折返（單程 5,000m）',
+        badgeColor: 'amber',
+        items: [
+          {
+            start: '臨海路一段 起跑（往興安路一段至新興路口）',
+            startIdx: 0,
+            endIdx: 8,
+            guide: '過【志航路口】後再往前 200m 折返（距【興安路一段至新興路口】前 800m）'
+          },
+          {
+            start: '興安路一段至新興路口 起跑（往臨海路一段）',
+            startIdx: 8,
+            endIdx: 1,
+            guide: '過【中山路口】後再往前 50m 折返（距【中華路口】前 200m）'
+          },
+          {
+            start: '中華路口 起跑（往興安路一段至新興路口）',
+            startIdx: 1,
+            endIdx: 8,
+            guide: '過【志航路口】後再往前 800m 折返（距【興安路一段至新興路口】前 200m）'
+          }
+        ]
+      }
+    ];
+
+    // 表三：配速對照表路線清單（13條）
+    const PACE_TABLE_ROUTES = [
+      { name: '2K（志航路口 ⇄ 興安路一段至新興路口）', oneWay: 1000, roundTrip: 2000, startIdx: 7, endIdx: 8 },
+      { name: '3K 精準（定點折返）', oneWay: 1500, roundTrip: 3000, startIdx: 0, endIdx: 4 },
+      { name: '3.2K（勝利街 ⇄ 錦州街107巷 / 興安路一段至新興路口）', oneWay: 1600, roundTrip: 3200, startIdx: 5, endIdx: 6 },
+      { name: '4K（中華路口 ⇄ 勝利街）', oneWay: 2000, roundTrip: 4000, startIdx: 1, endIdx: 5 },
+      { name: '5K 精準（定點折返）', oneWay: 2500, roundTrip: 5000, startIdx: 0, endIdx: 5 },
+      { name: '5.2K（臨海路一段 ⇄ 勝利街）', oneWay: 2600, roundTrip: 5200, startIdx: 0, endIdx: 5 },
+      { name: '6K（博愛路口 ⇄ 錦州街107巷）', oneWay: 3000, roundTrip: 6000, startIdx: 3, endIdx: 6 },
+      { name: '8.4K（臨海路一段 ⇄ 錦州街107巷）', oneWay: 4200, roundTrip: 8400, startIdx: 0, endIdx: 6 },
+      { name: '9.6K（臨海路一段 ⇄ 志航路口）', oneWay: 4800, roundTrip: 9600, startIdx: 0, endIdx: 7 },
+      { name: '9.9K（中山路口 ⇄ 興安路一段至新興路口）', oneWay: 4950, roundTrip: 9900, startIdx: 2, endIdx: 8 },
+      { name: '10K 精準（定點折返）', oneWay: 5000, roundTrip: 10000, startIdx: 0, endIdx: 8 },
+      { name: '10.4K（中華路口 ⇄ 興安路一段至新興路口）', oneWay: 5200, roundTrip: 10400, startIdx: 1, endIdx: 8 },
+      { name: '11.6K 全線（臨海路一段 ⇄ 興安路一段至新興路口）', oneWay: 5800, roundTrip: 11600, startIdx: 0, endIdx: 8 }
+    ];
+
+    // ==========================================
+    // 2. 應用程式狀態管理
+    // ==========================================
+    const state = {
+      startIdx: 0,
+      endIdx: 8,
+      awaitingSecond: false,
+      paceSec: 315, // 預設 5:15 = 315 秒
+      paceStr: '5:15',
+      currentFilter: 'all',
+      activeRouteId: 'r-11.6k'
+    };
+
+    // ==========================================
+    // 3. 工具函式：配速解析與時間格式化
+    // ==========================================
+    function parsePaceToSeconds(str) {
+      if (!str) return null;
+      const cleaned = str.trim().replace('：', ':');
+      const match = cleaned.match(/^(\d{1,2}):(\d{2})$/);
+      if (match) {
+        const mins = parseInt(match[1], 10);
+        const secs = parseInt(match[2], 10);
+        if (secs < 60 && mins >= 2 && mins <= 15) {
+          return mins * 60 + secs;
+        }
+      }
+      return null;
+    }
+
+    function formatSeconds(totalSeconds) {
+      const sec = Math.round(totalSeconds);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      if (h > 0) {
+        return `${h}:${pad(m)}:${pad(s)}`;
+      }
+      return `${pad(m)}:${pad(s)}`;
+    }
+
+    function formatNumber(num) {
+      return num.toLocaleString('zh-TW');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove('translate-y-20', 'opacity-0');
+      banner.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('translate-y-20', 'opacity-0');
+        banner.classList.remove('translate-y-0', 'opacity-100');
+      }, 2600);
+    }
+
+    // ==========================================
+    // 4. 路線圖 SVG 與節點互動邏輯
+    // ==========================================
+    function getNodeX(dist) {
+      // 兼顧真實距離比例與密集路口（中華路口~博愛路口）的可視間距
+      const minX = 68;
+      const maxX = 955;
+      const totalDist = 5800;
+      const linearRatio = dist / totalDist;
+      const idx = INTERSECTIONS.findIndex((p) => p.dist === dist);
+      const uniformRatio = idx >= 0 ? idx / (INTERSECTIONS.length - 1) : linearRatio;
+      const blended = linearRatio * 0.72 + uniformRatio * 0.28;
+      return Math.round(minX + blended * (maxX - minX));
+    }
+
+    function renderRouteMap() {
+      const svg = document.getElementById('routeMapSvg');
+      if (!svg) return;
+
+      const lowIdx = Math.min(state.startIdx, state.endIdx);
+      const highIdx = Math.max(state.startIdx, state.endIdx);
+      const lineY = 128;
+
+      let svgHtml = `
+        <defs>
+          <linearGradient id="activeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#34d399" />
+            <stop offset="50%" stop-color="#2dd4bf" />
+            <stop offset="100%" stop-color="#fbbf24" />
+          </linearGradient>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+      `;
+
+      // 1. 繪製底層全線灰色軌道
+      const firstX = getNodeX(INTERSECTIONS[0].dist);
+      const lastX = getNodeX(INTERSECTIONS[INTERSECTIONS.length - 1].dist);
+      svgHtml += `
+        <line x1="${firstX}" y1="${lineY}" x2="${lastX}" y2="${lineY}"
+              stroke="#334155" stroke-width="12" stroke-linecap="round" />
+        <line x1="${firstX}" y1="${lineY}" x2="${lastX}" y2="${lineY}"
+              stroke="#475569" stroke-width="2" stroke-dasharray="6 6" />
+      `;
+
+      // 2. 繪製各相鄰區間（支援直接點擊單一段落）
+      for (let i = 0; i < INTERSECTIONS.length - 1; i++) {
+        const p1 = INTERSECTIONS[i];
+        const p2 = INTERSECTIONS[i + 1];
+        const x1 = getNodeX(p1.dist);
+        const x2 = getNodeX(p2.dist);
+        const midX = (x1 + x2) / 2;
+        const segDist = p2.dist - p1.dist;
+        const isSelectedSeg = i >= lowIdx && i + 1 <= highIdx;
+
+        // 透明加寬熱區方便滑鼠與觸控點擊該區間
+        svgHtml += `
+          <g class="cursor-pointer group" onclick="selectSegment(${i}, ${i + 1})">
+            <rect x="${x1}" y="${lineY - 26}" width="${x2 - x1}" height="52" fill="transparent" />
+            ${
+              isSelectedSeg
+                ? `<line x1="${x1}" y1="${lineY}" x2="${x2}" y2="${lineY}"
+                         stroke="url(#activeTrackGrad)" stroke-width="12" stroke-linecap="round" filter="url(#glow)" />`
+                : ''
+            }
+            <!-- 區間距離膠囊標籤 -->
+            <g transform="translate(${midX}, ${lineY - 28})">
+              <rect x="-24" y="-11" width="48" height="20" rx="6"
+                    fill="${isSelectedSeg ? '#0f766e' : '#1e293b'}"
+                    stroke="${isSelectedSeg ? '#5eead4' : '#475569'}" stroke-width="1.2" />
+              <text x="0" y="3" text-anchor="middle"
+                    fill="${isSelectedSeg ? '#ffffff' : '#94a3b8'}"
+                    font-size="10.5" font-weight="${isSelectedSeg ? '800' : '600'}">
+                +${segDist}m
+              </text>
+            </g>
+          </g>
+        `;
+      }
+
+      // 3. 繪製 9 個路口節點與名稱標籤
+      INTERSECTIONS.forEach((pt, idx) => {
+        const cx = getNodeX(pt.dist);
+        const isStart = idx === state.startIdx;
+        const isEnd = idx === state.endIdx;
+        const isInRange = idx >= lowIdx && idx <= highIdx;
+
+        // 交錯上下排列路名，避免擁擠重疊
+        const isTopLabel = idx % 2 === 1;
+        const nameY = isTopLabel ? lineY - 56 : lineY + 38;
+        const distY = isTopLabel ? lineY - 72 : lineY + 54;
+
+        let circleFill = pt.hasTrafficLight ? '#881337' : '#1e293b';
+        let circleStroke = pt.hasTrafficLight ? '#fb7185' : '#64748b';
+        let radius = pt.hasTrafficLight ? 9.5 : 8;
+
+        if (isStart) {
+          circleFill = '#10b981';
+          circleStroke = '#ecfdf5';
+          radius = 11;
+        } else if (isEnd) {
+          circleFill = '#f59e0b';
+          circleStroke = '#fffbeb';
+          radius = 11;
+        } else if (isInRange) {
+          circleFill = pt.hasTrafficLight ? '#e11d48' : '#14b8a6';
+          circleStroke = pt.hasTrafficLight ? '#ffe4e6' : '#ccfbf1';
+          radius = 9.5;
+        }
+
+        const labelFontSize = pt.name.length > 7 ? '11.5' : '13';
+
+        svgHtml += `
+          <g class="cursor-pointer" onclick="handleNodeClick(${idx})">
+            <!-- 擴大觸控感應圓 -->
+            <circle cx="${cx}" cy="${lineY}" r="22" fill="transparent" />
+            ${
+              isStart || isEnd
+                ? `<circle cx="${cx}" cy="${lineY}" r="${radius + 5}" fill="${isStart ? '#34d399' : '#fbbf24'}" class="node-pulse" />`
+                : ''
+            }
+            <circle cx="${cx}" cy="${lineY}" r="${radius}"
+                    fill="${circleFill}" stroke="${circleStroke}" stroke-width="3" />
+
+            <!-- 紅綠燈十字路口警示標章 -->
+            ${
+              pt.hasTrafficLight
+                ? `<g transform="translate(${cx}, ${isTopLabel ? lineY + 22 : lineY - 22})">
+                     <rect x="-24" y="-9" width="48" height="16" rx="4" fill="#e11d48" />
+                     <text x="0" y="2" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">🚦紅綠燈</text>
+                   </g>`
+                : ''
+            }
+
+            <!-- 起訖點徽章 -->
+            ${
+              isStart
+                ? `<g transform="translate(${cx}, ${lineY - 24})">
+                     <rect x="-18" y="-11" width="36" height="16" rx="4" fill="#059669" />
+                     <text x="0" y="0.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">起點</text>
+                   </g>`
+                : ''
+            }
+            ${
+              isEnd
+                ? `<g transform="translate(${cx}, ${lineY - 24})">
+                     <rect x="-18" y="-11" width="36" height="16" rx="4" fill="#d97706" />
+                     <text x="0" y="0.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">折返</text>
+                   </g>`
+                : ''
+            }
+
+            <!-- 路口名稱 -->
+            <text x="${cx}" y="${nameY}" text-anchor="middle"
+                  fill="${isStart || isEnd ? '#ffffff' : pt.hasTrafficLight ? '#fda4af' : isInRange ? '#99f6e4' : '#cbd5e1'}"
+                  font-size="${labelFontSize}" font-weight="${isStart || isEnd || pt.hasTrafficLight ? '800' : '600'}">
+              ${pt.name}
+            </text>
+
+            <!-- 距臨海路一段累計里程 -->
+            <text x="${cx}" y="${distY}" text-anchor="middle"
+                  fill="${isInRange ? '#5eead4' : '#64748b'}"
+                  font-size="10.5" font-weight="600">
+              ${pt.dist === 0 ? '0m (起點)' : formatNumber(pt.dist) + 'm'}
+            </text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = svgHtml;
+    }
+
+    function renderMobileNodeButtons() {
+      const container = document.getElementById('mobileNodeButtons');
+      if (!container) return;
+
+      container.innerHTML = INTERSECTIONS.map((pt, idx) => {
+        const isStart = idx === state.startIdx;
+        const isEnd = idx === state.endIdx;
+        let btnClass = pt.hasTrafficLight
+          ? 'bg-rose-950/80 text-rose-200 border-rose-700/70 hover:border-rose-400'
+          : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:border-teal-400';
+        let badge = '';
+
+        if (isStart) {
+          btnClass = 'bg-emerald-600 text-white border-emerald-400 font-bold shadow-sm';
+          badge = '<span class="mr-1 px-1 py-0.2 bg-emerald-800/80 rounded text-[10px]">起</span>';
+        } else if (isEnd) {
+          btnClass = 'bg-amber-500 text-slate-950 border-amber-300 font-bold shadow-sm';
+          badge = '<span class="mr-1 px-1 py-0.2 bg-amber-700 text-white rounded text-[10px]">折</span>';
+        }
+
+        const trafficIcon = pt.hasTrafficLight ? '<span class="ml-1 text-[10px]" title="十字路口設有紅綠燈，無人交管請留意轉向車輛">🚦</span>' : '';
+
+        return `
+          <button type="button" onclick="handleNodeClick(${idx})"
+                  class="px-2.5 py-1.5 rounded-lg border text-xs transition flex items-center ${btnClass}">
+            ${badge}${pt.name}${trafficIcon}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 點擊地圖節點：第一次點擊設為新起點，第二次點擊設為折返點
+    function handleNodeClick(idx) {
+      if (!state.awaitingSecond) {
+        state.startIdx = idx;
+        state.awaitingSecond = true;
+        const pt = INTERSECTIONS[idx];
+        document.getElementById('selectionPrompt').innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+          已選起點：<strong class="text-emerald-300">${pt.name}</strong>，請點選<strong>第二個路口</strong>作為折返點...
+        `;
+        renderRouteMap();
+        renderMobileNodeButtons();
+      } else {
+        if (idx === state.startIdx) {
+          showToast('請選擇另一個不同的路口作為折返點');
+          return;
+        }
+        state.endIdx = idx;
+        state.awaitingSecond = false;
+        state.activeRouteId = null;
+        updateAllViews();
+        const sName = INTERSECTIONS[state.startIdx].name;
+        const eName = INTERSECTIONS[state.endIdx].name;
+        showToast(`已測量：${sName} ⇄ ${eName}`);
+      }
+    }
+
+    // 點擊相鄰兩路口之間的區間
+    function selectSegment(idxA, idxB) {
+      state.startIdx = idxA;
+      state.endIdx = idxB;
+      state.awaitingSecond = false;
+      state.activeRouteId = null;
+      updateAllViews();
+      showToast(`已選取區間：${INTERSECTIONS[idxA].name} ⇄ ${INTERSECTIONS[idxB].name}`);
+    }
+
+    function swapPoints() {
+      const temp = state.startIdx;
+      state.startIdx = state.endIdx;
+      state.endIdx = temp;
+      state.awaitingSecond = false;
+      updateAllViews();
+      showToast('已互換起點與折返點方向');
+    }
+
+    function resetSelection() {
+      state.startIdx = 0;
+      state.endIdx = 8;
+      state.awaitingSecond = false;
+      state.activeRouteId = 'r-11.6k';
+      updateAllViews();
+      showToast('已重設為馬亨亨大道全線（臨海路一段 ⇄ 興安路一段至新興路口）');
+    }
+
+    function selectPresetRoute(startIdx, endIdx, routeId = null, customLabel = null) {
+      state.startIdx = startIdx;
+      state.endIdx = endIdx;
+      state.awaitingSecond = false;
+      state.activeRouteId = routeId;
+      updateAllViews();
+
+      // 平滑捲動到上方地圖區方便檢視
+      const mapSection = document.getElementById('routeMapSvg');
+      if (mapSection) {
+        mapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      const label = customLabel || `${INTERSECTIONS[startIdx].name} ⇄ ${INTERSECTIONS[endIdx].name}`;
+      showToast(`已在路線圖顯示：${label}`);
+    }
+
+    // ==========================================
+    // 5. 更新儀表板數據與下拉選單
+    // ==========================================
+    function populateSelectOptions() {
+      const startSel = document.getElementById('startSelect');
+      const endSel = document.getElementById('endSelect');
+      if (!startSel || !endSel) return;
+
+      const optionsHtml = INTERSECTIONS.map(
+        (pt, idx) => `<option value="${idx}">${pt.name} (${formatNumber(pt.dist)}m)</option>`
+      ).join('');
+
+      startSel.innerHTML = optionsHtml;
+      endSel.innerHTML = optionsHtml;
+
+      startSel.addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (val === state.endIdx) {
+          showToast('起點與折返點不能相同');
+          e.target.value = state.startIdx;
+          return;
+        }
+        state.startIdx = val;
+        state.awaitingSecond = false;
+        state.activeRouteId = null;
+        updateAllViews();
+      });
+
+      endSel.addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (val === state.startIdx) {
+          showToast('起點與折返點不能相同');
+          e.target.value = state.endIdx;
+          return;
+        }
+        state.endIdx = val;
+        state.awaitingSecond = false;
+        state.activeRouteId = null;
+        updateAllViews();
+      });
+    }
+
+    function getTrainingAdvice(roundTripM, lowIdx, highIdx) {
+      if (roundTripM <= 2500) {
+        return {
+          tag: '速度間歇 / 暖身跑',
+          desc: '適合高強度間歇訓練（HIIT / 800m~1000m 衝刺）或賽前動態暖身。'
+        };
+      }
+      if (roundTripM <= 4200) {
+        return {
+          tag: '乳酸門檻 / 1英里間歇',
+          desc: lowIdx >= 5
+            ? '位於後段無紅綠燈長直道，非常適合進行節奏巡航與穩定配速訓練。'
+            : '距離適中，適合作為平日下班後的維持性有氧快跑。'
+        };
+      }
+      if (roundTripM <= 6500) {
+        return {
+          tag: '經典 5K~6K 路跑課表',
+          desc: '最受歡迎的中距離折返區間，前段路口多利於檢核每公里配速。'
+        };
+      }
+      if (roundTripM <= 10500) {
+        return {
+          tag: '10K 專項耐力 / 節奏跑',
+          desc: '長距離連續巡航路線，訓練心肺耐力與後半程配速維持能力。'
+        };
+      }
+      return {
+        tag: 'LSD 長距離耐力跑',
+        desc: '馬亨亨大道全線折返，兼顧市區路段配速與後段長直道耐力訓練。'
+      };
+    }
+
+    function updateDashboard() {
+      const startPt = INTERSECTIONS[state.startIdx];
+      const endPt = INTERSECTIONS[state.endIdx];
+      const oneWayM = Math.abs(endPt.dist - startPt.dist);
+      const roundTripM = oneWayM * 2;
+      const segCount = Math.abs(state.endIdx - state.startIdx);
+
+      const oneWaySec = (oneWayM / 1000) * state.paceSec;
+      const roundTripSec = (roundTripM / 1000) * state.paceSec;
+
+      document.getElementById('startSelect').value = state.startIdx;
+      document.getElementById('endSelect').value = state.endIdx;
+
+      document.getElementById('selectionPrompt').innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+        目前顯示：<strong class="text-white">${startPt.name} ⇄ ${endPt.name}</strong>（點擊其他路口可重新測量）
+      `;
+
+      document.getElementById('cardRouteName').textContent = `${startPt.name} ⇄ ${endPt.name}`;
+      document.getElementById('cardSubSegments').textContent = `涵蓋 ${segCount} 個相鄰路段 • 全線平緩無坡`;
+
+      document.getElementById('cardOneWayM').textContent = formatNumber(oneWayM);
+      document.getElementById('cardOneWayKm').textContent = (oneWayM / 1000).toFixed(2);
+      document.getElementById('cardOneWayTime').textContent = `預估單程時間：${formatSeconds(oneWaySec)}（配速 ${state.paceStr}/km）`;
+
+      document.getElementById('cardRoundTripM').textContent = formatNumber(roundTripM);
+      document.getElementById('cardRoundTripKm').textContent = (roundTripM / 1000).toFixed(2);
+      document.getElementById('cardRoundTripTime').textContent = `預估完賽時間：${formatSeconds(roundTripSec)}（配速 ${state.paceStr}/km）`;
+
+      const lowIdx = Math.min(state.startIdx, state.endIdx);
+      const highIdx = Math.max(state.startIdx, state.endIdx);
+      const advice = getTrainingAdvice(roundTripM, lowIdx, highIdx);
+      document.getElementById('cardTrainingTag').textContent = advice.tag;
+      document.getElementById('cardTrainingDesc').textContent = advice.desc;
+
+      // 更新紅綠燈十字路口動態警示徽章
+      const passesZhonghua = lowIdx <= 1 && highIdx >= 1;
+      const passesZhihang = lowIdx <= 7 && highIdx >= 7;
+      const statusBadge = document.getElementById('routeTrafficStatusBadge');
+      if (statusBadge) {
+        const hitList = [];
+        if (passesZhonghua) hitList.push('中華路口');
+        if (passesZhihang) hitList.push('志航路口');
+
+        if (hitList.length > 0) {
+          statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white';
+          statusBadge.textContent = `⚠️ 目前路線經過：${hitList.join('、')}（需注意紅綠燈與轉向車）`;
+        } else {
+          statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white';
+          statusBadge.textContent = '✓ 目前選定區間未經過中華路口與志航路口紅綠燈';
+        }
+      }
+    }
+
+    // ==========================================
+    // 5.5 街景參考圖渲染與大圖燈箱控制
+    // ==========================================
+    let isGalleryOpen = true;
+    function toggleStreetViewGallery() {
+      isGalleryOpen = !isGalleryOpen;
+      const grid = document.getElementById('streetViewGrid');
+      const btn = document.getElementById('toggleGalleryBtn');
+      if (!grid || !btn) return;
+      if (isGalleryOpen) {
+        grid.classList.remove('hidden');
+        btn.innerHTML = '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>收合街景圖</span>';
+      } else {
+        grid.classList.add('hidden');
+        btn.innerHTML = '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>展開街景圖 (9張)</span>';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderStreetViewGallery() {
+      const grid = document.getElementById('streetViewGrid');
+      if (!grid) return;
+
+      const lowIdx = Math.min(state.startIdx, state.endIdx);
+      const highIdx = Math.max(state.startIdx, state.endIdx);
+
+      grid.innerHTML = INTERSECTIONS.map((pt, idx) => {
+        const isStart = idx === state.startIdx;
+        const isEnd = idx === state.endIdx;
+        const isInRange = idx >= lowIdx && idx <= highIdx;
+
+        let borderClass = 'border-slate-200 hover:border-teal-400';
+        let statusTag = '';
+        if (isStart) {
+          borderClass = 'border-emerald-500 ring-2 ring-emerald-500/20';
+          statusTag = '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-emerald-600 text-white shadow-xs">目前起點</span>';
+        } else if (isEnd) {
+          borderClass = 'border-amber-500 ring-2 ring-amber-500/20';
+          statusTag = '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-amber-500 text-slate-950 shadow-xs">目前折返點</span>';
+        } else if (isInRange) {
+          borderClass = 'border-teal-400/80 bg-teal-50/20';
+          statusTag = '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-100 text-teal-800">路線途經</span>';
+        }
+
+        const fallbackUrl = `https://placehold.co/800x450/0f172a/5eead4?text=${encodeURIComponent(pt.name + ' (' + pt.dist + 'm)')}`;
+
+        return `
+          <div class="rounded-xl border overflow-hidden bg-white shadow-2xs transition flex flex-col justify-between group ${borderClass}">
+            <div>
+              <div onclick="openStreetViewModal(${idx})" class="relative aspect-video bg-slate-900 overflow-hidden cursor-zoom-in">
+                <img
+                  src="${pt.imgSrc}"
+                  alt="${pt.name} 街景圖"
+                  onerror="this.onerror=null; this.src='${fallbackUrl}';"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/20"></div>
+                <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-900/85 text-teal-300 border border-teal-400/30">
+                    ${pt.dist === 0 ? '0m 起點' : formatNumber(pt.dist) + 'm'}
+                  </span>
+                  ${
+                    pt.hasTrafficLight
+                      ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-600 text-white shadow-xs">🚦 紅綠燈十字路口</span>'
+                      : ''
+                  }
+                </div>
+                <div class="absolute top-2.5 right-2.5">
+                  ${statusTag}
+                </div>
+                <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
+                  <span class="font-extrabold text-sm drop-shadow">${pt.name}</span>
+                  <span class="text-[11px] bg-black/50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                    <i data-lucide="maximize-2" class="w-3 h-3"></i> 放大
+                  </span>
+                </div>
+              </div>
+
+              <div class="p-3.5 space-y-1.5">
+                <p class="text-xs leading-relaxed ${pt.hasTrafficLight ? 'text-rose-800 font-semibold bg-rose-50 p-2 rounded-lg border border-rose-200/80' : 'text-slate-600'}">
+                  ${pt.landmarkDesc}
+                </p>
+              </div>
+            </div>
+
+            <div class="px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
+              <button type="button" onclick="openStreetViewModal(${idx})" class="text-xs font-semibold text-slate-600 hover:text-teal-700 transition">
+                檢視大圖
+              </button>
+              <button type="button" onclick="handleNodeClick(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-teal-600 text-slate-700 hover:text-white transition">
+                在地圖點選此路口
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openStreetViewModal(idx) {
+      const pt = INTERSECTIONS[idx];
+      const modal = document.getElementById('streetViewModal');
+      if (!pt || !modal) return;
+
+      document.getElementById('modalDistBadge').textContent = pt.dist === 0 ? '0m (起點)' : `${formatNumber(pt.dist)}m`;
+      document.getElementById('modalTitle').textContent = pt.name;
+      document.getElementById('modalNote').textContent = `${pt.note} — ${pt.landmarkDesc}`;
+
+      const trafficBadge = document.getElementById('modalTrafficBadge');
+      const safetyTip = document.getElementById('modalSafetyTip');
+      if (pt.hasTrafficLight) {
+        trafficBadge.classList.remove('hidden');
+        safetyTip.classList.remove('hidden');
+      } else {
+        trafficBadge.classList.add('hidden');
+        safetyTip.classList.add('hidden');
+      }
+
+      const img = document.getElementById('modalImage');
+      const fallbackUrl = `https://placehold.co/1000x560/0f172a/5eead4?text=${encodeURIComponent(pt.name + ' (' + pt.dist + 'm)')}`;
+      img.onerror = function () {
+        this.onerror = null;
+        this.src = fallbackUrl;
+      };
+      img.src = pt.imgSrc;
+
+      const setBtn = document.getElementById('modalSetPointBtn');
+      setBtn.onclick = () => {
+        closeStreetViewModal();
+        handleNodeClick(idx);
+      };
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeStreetViewModal(event) {
+      const modal = document.getElementById('streetViewModal');
+      if (!modal) return;
+      if (!event || event.target === modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 6. 渲染推薦路線卡片、精準折返點、矩陣與配速表
+    // ==========================================
+    function renderLandmarkCards() {
+      const grid = document.getElementById('landmarkCardsGrid');
+      if (!grid) return;
+
+      const filtered = LANDMARK_ROUTES.filter(
+        (r) => state.currentFilter === 'all' || r.category === state.currentFilter
+      );
+
+      grid.innerHTML = filtered.map((r) => {
+        const isCurrent =
+          (state.startIdx === r.startIdx && state.endIdx === r.endIdx) ||
+          (state.startIdx === r.endIdx && state.endIdx === r.startIdx);
+
+        const oneWayTime = formatSeconds((r.oneWay / 1000) * state.paceSec);
+        const roundTripTime = formatSeconds((r.roundTrip / 1000) * state.paceSec);
+
+        return `
+          <div onclick="selectPresetRoute(${r.startIdx}, ${r.endIdx}, '${r.id}', '${r.title}')"
+               class="cursor-pointer rounded-2xl p-4 sm:p-5 border transition-all duration-200 flex flex-col justify-between group ${
+                 isCurrent
+                   ? 'bg-teal-50/70 border-teal-500 ring-2 ring-teal-500/20 shadow-md'
+                   : 'bg-white border-slate-200 hover:border-teal-400 hover:shadow-md'
+               }">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${
+                  r.highlight
+                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                    : 'bg-teal-100 text-teal-800'
+                }">
+                  ${r.badge}
+                </span>
+                <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                  ${r.tag}
+                </span>
+              </div>
+
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-teal-700 transition">
+                ${r.title}
+              </h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                ${r.desc}
+              </p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-500">單程 / 折返總距：</span>
+                <span class="font-bold text-slate-800">${formatNumber(r.oneWay)}m / <span class="text-teal-700">${formatNumber(r.roundTrip)}m</span></span>
+              </div>
+              <div class="flex items-center justify-between text-xs bg-slate-900 text-white rounded-lg px-3 py-2">
+                <span class="text-slate-300">配速 ${state.paceStr}/km：</span>
+                <span class="font-bold text-amber-300">${oneWayTime} / ${roundTripTime}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterRoutes(category) {
+      state.currentFilter = category;
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        if (btn.dataset.filter === category) {
+          btn.className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-teal-700 text-white transition';
+        } else {
+          btn.className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        }
+      });
+      renderLandmarkCards();
+    }
+
+    function renderExactCards() {
+      const grid = document.getElementById('exactCardsGrid');
+      if (!grid) return;
+
+      const colorMap = {
+        emerald: {
+          header: 'bg-emerald-700 text-white',
+          badge: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        },
+        teal: {
+          header: 'bg-teal-800 text-white',
+          badge: 'bg-teal-50 text-teal-800 border-teal-200'
+        },
+        amber: {
+          header: 'bg-amber-600 text-white',
+          badge: 'bg-amber-50 text-amber-900 border-amber-200'
+        }
+      };
+
+      grid.innerHTML = EXACT_GROUPS.map((grp) => {
+        const theme = colorMap[grp.badgeColor];
+        const itemsHtml = grp.items.map((item) => `
+          <div onclick="selectPresetRoute(${item.startIdx}, ${item.endIdx}, null, '${item.start}')"
+               class="cursor-pointer p-3.5 rounded-xl border border-slate-200 hover:border-teal-400 hover:bg-slate-50 transition space-y-1.5">
+            <div class="text-xs font-extrabold text-slate-900 flex items-center justify-between">
+              <span>${item.start}</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i>
+            </div>
+            <div class="text-xs text-slate-600 leading-relaxed bg-white p-2 rounded-lg border border-slate-100">
+              ${item.guide}
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs flex flex-col">
+            <div class="px-4 py-3 font-extrabold text-sm ${theme.header}">
+              ${grp.distanceTitle}
+            </div>
+            <div class="p-4 space-y-3 flex-1">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDistanceMatrix() {
+      const table = document.getElementById('distanceMatrixTable');
+      if (!table) return;
+
+      let thead = `
+        <thead>
+          <tr class="bg-slate-800 text-white">
+            <th class="py-3 px-3 font-bold text-left sticky left-0 bg-slate-900 z-10 whitespace-nowrap">馬亨亨大道</th>
+            ${INTERSECTIONS.map((pt) => `<th class="py-3 px-2.5 font-bold whitespace-nowrap">${pt.name}</th>`).join('')}
+          </tr>
+        </thead>
+      `;
+
+      let tbody = '<tbody class="divide-y divide-slate-200">';
+      INTERSECTIONS.forEach((rowPt, rIdx) => {
+        tbody += `<tr class="hover:bg-teal-50/40">`;
+        tbody += `<td class="py-2.5 px-3 font-bold text-left text-slate-900 bg-slate-100 sticky left-0 z-10 whitespace-nowrap">${rowPt.name}</td>`;
+
+        INTERSECTIONS.forEach((colPt, cIdx) => {
+          const dist = Math.abs(rowPt.dist - colPt.dist);
+          if (rIdx === cIdx) {
+            tbody += `<td class="py-2.5 px-2.5 text-slate-300 bg-slate-50 font-medium">0</td>`;
+          } else {
+            const isSelected =
+              (state.startIdx === rIdx && state.endIdx === cIdx) ||
+              (state.startIdx === cIdx && state.endIdx === rIdx);
+            tbody += `
+              <td onclick="selectPresetRoute(${rIdx}, ${cIdx})"
+                  title="點擊在路線圖顯示：${rowPt.name} ⇄ ${colPt.name}"
+                  class="py-2.5 px-2.5 cursor-pointer transition ${
+                    isSelected
+                      ? 'bg-teal-600 text-white font-extrabold'
+                      : 'text-slate-700 hover:bg-teal-100 hover:text-teal-900 font-semibold'
+                  }">
+                ${formatNumber(dist)}
+              </td>
+            `;
+          }
+        });
+
+        tbody += `</tr>`;
+      });
+      tbody += '</tbody>';
+
+      table.innerHTML = thead + tbody;
+    }
+
+    function renderPaceTable() {
+      const tbody = document.getElementById('paceTableBody');
+      const header = document.getElementById('customPaceColHeader');
+      if (!tbody || !header) return;
+
+      header.textContent = `自訂 ${state.paceStr}/km`;
+      const fixedPaces = [270, 300, 330, 360, 390]; // 4:30, 5:00, 5:30, 6:00, 6:30
+
+      tbody.innerHTML = PACE_TABLE_ROUTES.map((route, idx) => {
+        const fixedCells = fixedPaces
+          .map((pSec) => {
+            const t1 = formatSeconds((route.oneWay / 1000) * pSec);
+            const t2 = formatSeconds((route.roundTrip / 1000) * pSec);
+            return `<td class="py-3 px-3 text-center text-slate-600 whitespace-nowrap font-medium">${t1} / ${t2}</td>`;
+          })
+          .join('');
+
+        const customT1 = formatSeconds((route.oneWay / 1000) * state.paceSec);
+        const customT2 = formatSeconds((route.roundTrip / 1000) * state.paceSec);
+
+        return `
+          <tr onclick="selectPresetRoute(${route.startIdx}, ${route.endIdx}, null, '${route.name}')"
+              class="cursor-pointer transition hover:bg-teal-50/70 ${idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}">
+            <td class="py-3 px-4 font-bold text-slate-900 hover:text-teal-700">${route.name}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-600 whitespace-nowrap">
+              ${formatNumber(route.oneWay)}m / <span class="text-teal-700 font-bold">${formatNumber(route.roundTrip)}m</span>
+            </td>
+            ${fixedCells}
+            <td class="py-3 px-4 text-center font-extrabold text-amber-900 bg-amber-50/90 whitespace-nowrap">
+              ${customT1} / ${customT2}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 7. 分頁切換與配速輸入事件
+    // ==========================================
+    function switchTab(tabName) {
+      const tabs = {
+        landmark: { btn: 'tabLandmarkBtn', panel: 'panelLandmark' },
+        exact: { btn: 'tabExactBtn', panel: 'panelExact' },
+        matrix: { btn: 'tabMatrixBtn', panel: 'panelMatrix' }
+      };
+
+      Object.entries(tabs).forEach(([key, ids]) => {
+        const btn = document.getElementById(ids.btn);
+        const panel = document.getElementById(ids.panel);
+        if (!btn || !panel) return;
+
+        if (key === tabName) {
+          btn.className = 'px-4 py-2 rounded-lg text-sm font-bold bg-white text-teal-800 shadow-xs transition flex items-center gap-1.5';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function setQuickPace(paceStr) {
+      const input = document.getElementById('globalPaceInput');
+      if (input) {
+        input.value = paceStr;
+      }
+      applyPaceChange(paceStr);
+      showToast(`目標配速已設為 ${paceStr}/km`);
+    }
+
+    function applyPaceChange(rawVal) {
+      const parsed = parsePaceToSeconds(rawVal);
+      if (parsed !== null) {
+        state.paceSec = parsed;
+        const mins = Math.floor(parsed / 60);
+        const secs = String(parsed % 60).padStart(2, '0');
+        state.paceStr = `${mins}:${secs}`;
+        updateAllViews();
+      }
+    }
+
+    function updateAllViews() {
+      renderRouteMap();
+      renderMobileNodeButtons();
+      updateDashboard();
+      renderStreetViewGallery();
+      renderLandmarkCards();
+      renderDistanceMatrix();
+      renderPaceTable();
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // ==========================================
+    // 8. 頁面載入初始化
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      populateSelectOptions();
+      renderExactCards();
+      updateAllViews();
+
+      const paceInput = document.getElementById('globalPaceInput');
+      if (paceInput) {
+        paceInput.addEventListener('input', (e) => {
+          applyPaceChange(e.target.value);
+        });
+        paceInput.addEventListener('blur', (e) => {
+          const parsed = parsePaceToSeconds(e.target.value);
+          if (parsed === null) {
+            e.target.value = state.paceStr;
+            showToast('請輸入有效配速格式（例如 5:15 或 4:45）');
+          } else {
+            e.target.value = state.paceStr;
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
